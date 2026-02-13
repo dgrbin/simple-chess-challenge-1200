@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess Challenge (1200 ELO)</title>
+    <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css">
+    <style>
+        :root {
+            --bg-color: #2c2c2c;
+            --text-color: #f0f0f0;
+            --board-border: #444;
+            --btn-primary: #4CAF50;
+            --btn-primary-hover: #45a049;
+            --btn-secondary: #2196F3;
+            --btn-secondary-hover: #0b7dda;
+            --success-color: #4CAF50;
+            --error-color: #f44336;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+            padding: 20px;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+            font-weight: 300;
+        }
+
+        .status {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .board {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto 20px auto;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            background-color: var(--btn-primary);
+            color: white;
+            transition: background-color 0.3s;
+        }
+
+        .btn:hover {
+            background-color: var(--btn-primary-hover);
+        }
+
+        .btn.secondary {
+            background-color: var(--btn-secondary);
+        }
+
+        .btn.secondary:hover {
+            background-color: var(--btn-secondary-hover);
+        }
+
+        .message {
+            height: 1.5rem;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .message.success {
+            color: var(--success-color);
+        }
+
+        .message.error {
+            color: var(--error-color);
+        }
+    </style>
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+    <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Chess Challenge (Rated ~1200)</h1>
+        <div id="status" class="status">Loading...</div>
+        <div id="board" class="board"></div>
+        <div class="controls">
+            <button id="nextBtn" class="btn">Next Challenge</button>
+            <button id="hintBtn" class="btn secondary">Hint</button>
+        </div>
+        <div id="message" class="message"></div>
+    </div>
+
+    <script>
+        const puzzles = [
+            {
+                // Back Rank Mate
+                // White to move
+                fen: "5rk1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",
+                moves: ["e1e8"],
+                rating: 800,
+                theme: "Back Rank Mate"
+            },
+            {
+                // Mate in 1 (White to move)
+                fen: "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+                moves: ["h5f7"],
+                rating: 900,
+                theme: "Mate in 1"
+            },
+            {
+                // Exchange to win (Black to move)
+                fen: "r1bqkbnr/pppp1ppp/2n5/4p3/3P4/5N2/PPP1PPPP/RNBQKB1R b KQkq - 0 3",
+                moves: ["c6d4", "e5d4"], // Accepting variations? Just first move.
+                rating: 1100,
+                theme: "Opening Principle"
+            },
+            {
+                // Fork (White to move)
+                fen: "r1bqk2r/pppp1ppp/2n2n2/4p3/1bB1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+                moves: ["c2c3", "e1g1", "d2d3"],
+                // Wait, this is just main line. Let's start with a tactical position.
+                fen: "rnbq1rk1/ppp2ppp/5n2/3Pp3/2B5/2N5/PPPP1PPP/R1BQK2R w KQ - 0 6",
+                moves: ["d2d4"],
+                rating: 1200,
+                theme: "Development"
+            }
+        ];
+
+        // Game state
+        let board = null;
+        let game = new Chess();
+        let currentPuzzle = null;
+        let puzzleIndex = 0;
+
+        // Configuration for chessboard.js
+        const config = {
+            draggable: true,
+            position: 'start',
+            onDragStart: onDragStart,
+            onDrop: onDrop,
+            onSnapEnd: onSnapEnd,
+            pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+        };
+
+        // Initialize
+        $(document).ready(function () {
+            board = Chessboard('board', config);
+            loadPuzzle();
+
+            $('#nextBtn').on('click', function () {
+                puzzleIndex = (puzzleIndex + 1) % puzzles.length;
+                loadPuzzle();
+            });
+
+            $('#hintBtn').on('click', function () {
+                showHint();
+            });
+
+            // Handle window resize
+            $(window).resize(board.resize);
+        });
+
+        function loadPuzzle() {
+            currentPuzzle = puzzles[puzzleIndex];
+            game.load(currentPuzzle.fen);
+            board.position(currentPuzzle.fen);
+
+            const turn = game.turn();
+            const orientation = turn === 'w' ? 'white' : 'black';
+            board.orientation(orientation);
+
+            updateStatus(`Puzzle #${puzzleIndex + 1}: ${turn === 'w' ? "White" : "Black"} to move`);
+            $('#message').text('').removeClass('success error');
+        }
+
+        function onDragStart(source, piece, position, orientation) {
+            if (game.game_over()) return false;
+
+            if ((game.turn() === 'w' && piece.search(/^b/) !== -1) ||
+                (game.turn() === 'b' && piece.search(/^w/) !== -1)) {
+                return false;
+            }
+        }
+
+        function onDrop(source, target) {
+            const move = game.move({
+                from: source,
+                to: target,
+                promotion: 'q'
+            });
+
+            if (move === null) return 'snapback';
+
+            const expectedMoves = currentPuzzle.moves;
+            const madeMoveLAN = move.from + move.to + (move.promotion ? move.promotion : '');
+
+            // Allow for matches if moves are just "from-to" without promotion char if not promoting,
+            // or if we need to be flexible.
+            // But here I'm strict.
+
+            let isCorrect = false;
+            // Check if matches any of the valid first moves (if we supported multiple)
+            // But my data 'moves' array is the sequence. So we just check index 0.
+            const expected = expectedMoves[0];
+
+            // Handle case where expected definition might imply promotion but user didn't need to specify (auto-queen)
+            // or vice versa.
+            // My code auto-promotes to Queen.
+
+            if (madeMoveLAN === expected || madeMoveLAN.replace('q', '') === expected) {
+                isCorrect = true;
+            }
+
+            if (isCorrect) {
+                $('#message').text('Correct! Great job.').addClass('success').removeClass('error');
+                // Celebrate!
+            } else {
+                $('#message').text('Incorrect, try again.').addClass('error').removeClass('success');
+                setTimeout(() => {
+                    game.undo();
+                    board.position(game.fen());
+                }, 500);
+            }
+
+            updateStatus();
+        }
+
+        function onSnapEnd() {
+            board.position(game.fen());
+        }
+
+        function updateStatus(text) {
+            if (text) {
+                $('#status').text(text);
+            }
+        }
+
+        function showHint() {
+            if (!currentPuzzle) return;
+            const move = currentPuzzle.moves[0];
+            $('#message').text(`Hint: Try moving from ${move.substring(0, 2)} to ${move.substring(2, 4)}`).removeClass('error success');
+        }
+    </script>
+</body>
+
+</html>

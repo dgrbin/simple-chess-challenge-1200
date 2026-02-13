@@ -1,0 +1,91 @@
+:root {
+    --bg-color: #2c2c2c;
+    --text-color: #f0f0f0;
+    --board-border: #444;
+    --btn-primary: #4CAF50;
+    --btn-primary-hover: #45a049;
+    --btn-secondary: #2196F3;
+    --btn-secondary-hover: #0b7dda;
+    --success-color: #4CAF50;
+    --error-color: #f44336;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+.container {
+    text-align: center;
+    width: 100%;
+    max-width: 600px;
+    padding: 20px;
+}
+
+h1 {
+    margin-bottom: 20px;
+    font-weight: 300;
+}
+
+.status {
+    font-size: 1.2rem;
+    margin-bottom: 15px;
+    font-weight: bold;
+}
+
+.board {
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto 20px auto;
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.btn {
+    padding: 10px 20px;
+    font-size: 1rem;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    background-color: var(--btn-primary);
+    color: white;
+    transition: background-color 0.3s;
+}
+
+.btn:hover {
+    background-color: var(--btn-primary-hover);
+}
+
+.btn.secondary {
+    background-color: var(--btn-secondary);
+}
+
+.btn.secondary:hover {
+    background-color: var(--btn-secondary-hover);
+}
+
+.message {
+    height: 1.5rem;
+    font-size: 1.1rem;
+    font-weight: bold;
+}
+
+.message.success {
+    color: var(--success-color);
+}
+
+.message.error {
+    color: var(--error-color);
+}
